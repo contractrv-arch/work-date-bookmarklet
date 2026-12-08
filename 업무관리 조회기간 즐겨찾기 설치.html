@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>업무관리 조회기간 즐겨찾기 설치</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+      color: #162739;
+      background: #eef3f8;
+      line-height: 1.65;
+    }
+    body { margin: 0; padding: clamp(20px, 7vw, 72px) 16px; }
+    main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: clamp(20px, 5vw, 44px);
+      border: 1px solid #d6e0ea;
+      border-radius: 16px;
+      background: #fff;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 4.8vw, 32px); line-height: 1.3; }
+    h2 { margin: 28px 0 8px; font-size: 19px; }
+    p { margin: 0 0 12px; }
+    ol { margin: 0 0 16px; padding-left: 1.5em; }
+    li + li { margin-top: 8px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 16px;
+      background: #003366;
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: bold;
+    }
+    button:focus-visible, textarea:focus-visible { outline: 3px solid #397cba; outline-offset: 3px; }
+    #copy-status { margin: 8px 0 4px; min-height: 1.65em; color: #364c64; }
+    textarea {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #a9bacb;
+      border-radius: 8px;
+      background: #f7fafd;
+      color: #162739;
+      font: 13px/1.5 Consolas, monospace;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>업무관리 조회기간 즐겨찾기</h1>
+    <p>조회 화면에서 즐겨찾기를 누르면 최근 6개월을 검색하고 이전 기간을 선택할 수 있습니다.</p>
+
+    <h2>Edge·Chrome에서 설치하기</h2>
+    <ol>
+      <li>이 페이지에서 <strong>Ctrl+D</strong>를 눌러 즐겨찾기를 만듭니다. 이름은 <strong>업무관리 조회기간</strong>, 위치는 <strong>즐겨찾기 모음</strong>(Chrome은 <strong>북마크바</strong>)으로 지정합니다.</li>
+      <li>아래에서 <strong>코드 복사</strong>를 누릅니다. 모음이 안 보이면 <strong>Ctrl+Shift+B</strong>를 누릅니다.</li>
+      <li>방금 만든 즐겨찾기를 우클릭해 <strong>편집</strong>을 선택합니다. <strong>URL</strong>에 있는 주소를 모두 지우고 복사한 코드를 붙여넣어 저장합니다.</li>
+    </ol>
+    <button id="copy-code" type="button">코드 복사</button>
+    <p id="copy-status" role="status"></p>
+    <textarea id="bookmarklet-code" aria-label="즐겨찾기 URL" rows="3" readonly spellcheck="false" wrap="soft"></textarea>
+    <noscript><p>코드를 표시하려면 브라우저에서 JavaScript 실행을 허용해야 합니다.</p></noscript>
+
+    <h2>사용하기</h2>
+    <p>업무관리시스템에 로그인한 뒤 날짜가 있는 조회 화면에서 <strong>업무관리 조회기간</strong> 즐겨찾기를 누릅니다. 오른쪽 아래에서 기간을 선택하거나 <strong>과거</strong>와 <strong>돌아가기</strong> 버튼으로 이동할 수 있습니다.</p>
+  </main>
+
+  <script>
+    function openDateSearch() {
+      function twoDigits(value) {
+        return value < 10 ? '0' + value : String(value);
+      }
+
+      function formatDate(date, separator) {
+        return [date.getFullYear(), twoDigits(date.getMonth() + 1), twoDigits(date.getDate())].join(separator);
+      }
+
+      function findSearchFrame(frame, depth) {
+        if (depth > 6) return null;
+        try {
+          if (frame.document.getElementById('disp_searchsday')) return frame;
+        } catch (error) {
+          // Cross-origin frames cannot be inspected.
+        }
+        for (var i = 0; i < frame.frames.length; i++) {
+          var match = findSearchFrame(frame.frames[i], depth + 1);
+          if (match) return match;
+        }
+        return null;
+      }
+
+      var today = new Date();
+      var firstMonth = today.getMonth() - 6;
+      var lastDay = new Date(today.getFullYear(), firstMonth + 1, 0).getDate();
+      var firstStart = new Date(today.getFullYear(), firstMonth, Math.min(today.getDate(), lastDay));
+      var periods = [[firstStart, today]];
+      for (var i = 0; i < 30; i++) {
+        var previousStart = periods[periods.length - 1][0];
+        var end = new Date(previousStart.getFullYear(), previousStart.getMonth(), previousStart.getDate() - 1);
+        periods.push([new Date(end.getFullYear(), end.getMonth() < 6 ? 0 : 6, 1), end]);
+      }
+
+      function search(period) {
+        var frame = findSearchFrame(window, 0);
+        if (!frame) {
+          alert('검색 화면(iframe)을 찾지 못했습니다.');
+          return false;
+        }
+
+        var doc = frame.document;
+        var startField = doc.getElementById('disp_searchsday');
+        var endField = doc.getElementById('disp_searcheday');
+        var form = doc.mainFrm || doc.forms.namedItem('mainFrm');
+        startField.value = formatDate(period[0], '.');
+        if (endField) endField.value = formatDate(period[1], '.');
+        if (form && form.searchsday_value) form.searchsday_value.value = formatDate(period[0], '');
+        if (form && form.searcheday_value) form.searcheday_value.value = formatDate(period[1], '');
+
+        try {
+          if (typeof frame.searchList === 'function') {
+            frame.searchList();
+            return true;
+          }
+          var searchButton = doc.getElementById('btnSearch');
+          if (searchButton) {
+            searchButton.click();
+            return true;
+          }
+          alert('검색 함수나 버튼을 찾지 못했습니다.');
+        } catch (error) {
+          console.error(error);
+          alert('검색을 실행하지 못했습니다.');
+        }
+        return false;
+      }
+
+      ['dct-next-btn', 'dct-box'].forEach(function (id) {
+        var element = document.getElementById(id);
+        if (element) element.parentNode.removeChild(element);
+      });
+
+      var index = 0;
+      var select = document.createElement('select');
+      select.setAttribute('aria-label', '조회 기간');
+      select.style.cssText = 'display:block!important;width:100%!important;height:38px!important;line-height:normal!important;padding:4px 8px!important;margin:0 0 8px 0!important;box-sizing:border-box!important;font-size:13px!important;font-weight:bold!important;color:#003366!important;overflow:visible!important;';
+      periods.forEach(function (period, position) {
+        var option = document.createElement('option');
+        option.value = String(position);
+        option.textContent = (position === 0 ? '(오늘 기준) ' : '') + formatDate(period[0], '.') + ' ~ ' + formatDate(period[1], '.');
+        select.appendChild(option);
+      });
+
+      function go(position) {
+        if (position < 0 || position >= periods.length) return;
+        if (search(periods[position])) index = position;
+        select.value = String(index);
+      }
+
+      function makeButton(label, onClick) {
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.style.cssText = 'height:38px;line-height:normal;padding:0 14px;margin:0 3px;background:#003366;color:#fff;border:none;border-radius:6px;font-size:14px;cursor:pointer;';
+        button.onclick = onClick;
+        return button;
+      }
+
+      select.onchange = function () { go(Number(select.value)); };
+      var panel = document.createElement('div');
+      panel.id = 'dct-box';
+      panel.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:2147483647;min-width:310px;box-sizing:border-box;background:#fff;border:2px solid #003366;border-radius:8px;padding:10px;box-shadow:0 2px 8px rgba(0,0,0,.3);font-family:sans-serif;text-align:center;line-height:normal;overflow:visible;';
+      panel.appendChild(select);
+      panel.appendChild(makeButton('⬆ 돌아가기', function () {
+        if (index === 0) {
+          alert('가장 최근 구간입니다.');
+          return;
+        }
+        go(index - 1);
+      }));
+      panel.appendChild(makeButton('⬇ 과거', function () { go(index + 1); }));
+      document.body.appendChild(panel);
+      go(0);
+    }
+
+    var codeField = document.getElementById('bookmarklet-code');
+    var copyStatus = document.getElementById('copy-status');
+    codeField.value = 'javascript:' + encodeURIComponent('(' + openDateSearch.toString() + ')();');
+
+    function selectCode() {
+      codeField.focus();
+      codeField.select();
+    }
+
+    function copyWithSelection() {
+      selectCode();
+      try {
+        if (document.execCommand('copy')) {
+          copyStatus.textContent = '코드를 복사했습니다.';
+          return;
+        }
+      } catch (error) {
+        // The selected code can still be copied with the keyboard.
+      }
+      copyStatus.textContent = '코드를 선택했습니다. Ctrl+C를 눌러 복사하세요.';
+    }
+
+    document.getElementById('copy-code').onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(codeField.value).then(function () {
+          copyStatus.textContent = '코드를 복사했습니다.';
+        }, copyWithSelection);
+      } else {
+        copyWithSelection();
+      }
+    };
+    codeField.onclick = selectCode;
+  </script>
+</body>
+</html>
