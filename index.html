@@ -50,6 +50,16 @@
       font: 13px/1.5 Consolas, monospace;
       resize: vertical;
     }
+    .usage-example { margin: 16px 0 0; }
+    .usage-example a {
+      display: block;
+      overflow: hidden;
+      border: 1px solid #a9bacb;
+      border-radius: 8px;
+    }
+    .usage-example a:focus-visible { outline: 3px solid #397cba; outline-offset: 3px; }
+    .usage-example img { display: block; width: 100%; height: auto; }
+    .usage-example figcaption { margin-top: 8px; color: #364c64; font-size: 14px; }
   </style>
 </head>
 <body>
@@ -71,6 +81,12 @@
 
     <h2>사용하기</h2>
     <p>업무관리시스템에 로그인한 뒤 날짜가 있는 조회 화면에서 <strong>업무관리 조회기간</strong> 즐겨찾기를 누릅니다. 오른쪽 아래에서 기간을 선택하거나 <strong>과거</strong>와 <strong>돌아가기</strong> 버튼으로 이동할 수 있습니다.</p>
+    <figure class="usage-example">
+      <a href="usage-screen.png" aria-label="업무관리시스템 조회 예시 화면 원본 크기로 보기">
+        <img src="usage-screen.png" width="1901" height="961" alt="문서등록대장 화면. 상단 즐겨찾기 모음의 과거문서 검색에 빨간 원이 있고 오른쪽 아래에 기간 선택창과 돌아가기·과거 버튼이 보입니다.">
+      </a>
+      <figcaption>예시 화면의 즐겨찾기 이름은 ‘과거문서 검색’입니다. 이미지를 누르면 원본 크기로 볼 수 있습니다.</figcaption>
+    </figure>
   </main>
 
   <script>
